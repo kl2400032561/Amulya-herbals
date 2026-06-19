@@ -1,84 +1,63 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ProductCard } from "@/components/ui/ProductCard";
 import { Filter, ChevronDown } from "lucide-react";
+import { supabase } from "@/lib/supabase";
+import { motion } from "framer-motion";
+
+interface Product {
+  id: string;
+  category_id: string;
+  name: string;
+  price: number;
+  image_url: string;
+}
+
+interface Category {
+  id: string;
+  name: string;
+}
 
 export default function ShopPage() {
-  const [activeCategory, setActiveCategory] = useState("All");
+  const [activeCategoryId, setActiveCategoryId] = useState<string>("All");
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [allProducts, setAllProducts] = useState<Product[]>([]);
+  const [loading, setLoading] = useState(true);
 
-  const categories = ["All", "Herbal Oils", "Ayurvedic Powders", "Hair Care", "Wellness Essentials"];
-  
-  const allProducts = [
-    {
-      id: "coconut-oil",
-      name: "Cold Pressed Coconut Oil",
-      price: 18.99,
-      rating: 4.8,
-      category: "Herbal Oils",
-      imageUrl: "https://images.unsplash.com/photo-1610423000676-1bba29cbf5fc?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80",
-    },
-    {
-      id: "castor-oil",
-      name: "Pure Castor Oil",
-      price: 15.50,
-      rating: 4.6,
-      category: "Herbal Oils",
-      imageUrl: "https://images.unsplash.com/photo-1571556106659-1e34551717db?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80",
-    },
-    {
-      id: "olive-oil",
-      name: "Extra Virgin Olive Oil",
-      price: 24.00,
-      rating: 4.9,
-      category: "Herbal Oils",
-      imageUrl: "https://images.unsplash.com/photo-1474979266404-7eaacbcd87c5?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80",
-    },
-    {
-      id: "almond-oil",
-      name: "Sweet Almond Oil",
-      price: 22.99,
-      rating: 4.7,
-      category: "Hair Care",
-      imageUrl: "https://images.unsplash.com/photo-1608674515591-9e7f722aebcb?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80",
-    },
-    {
-      id: "sandalwood-powder",
-      name: "Organic Sandalwood Powder",
-      price: 35.00,
-      rating: 5.0,
-      category: "Ayurvedic Powders",
-      imageUrl: "https://images.unsplash.com/photo-1594913217430-c3dcf8c0fb28?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80",
-    },
-    {
-      id: "neem-powder",
-      name: "Pure Neem Powder",
-      price: 12.99,
-      rating: 4.5,
-      category: "Ayurvedic Powders",
-      imageUrl: "https://images.unsplash.com/photo-1596541223130-5d56441567bd?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80",
-    },
-    {
-      id: "ashwagandha-powder",
-      name: "Ashwagandha Root Powder",
-      price: 19.99,
-      rating: 4.9,
-      category: "Wellness Essentials",
-      imageUrl: "https://images.unsplash.com/photo-1611591437281-460bfbe1220a?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80",
-    },
-    {
-      id: "brahmi-oil",
-      name: "Brahmi Hair Oil",
-      price: 21.00,
-      rating: 4.4,
-      category: "Hair Care",
-      imageUrl: "https://images.unsplash.com/photo-1522337660859-02fbefca4702?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80",
+  useEffect(() => {
+    async function fetchData() {
+      try {
+        setLoading(true);
+        // Fetch Categories
+        const { data: catData, error: catError } = await supabase
+          .from("categories")
+          .select("id, name");
+        
+        if (catError) throw catError;
+        if (catData) setCategories(catData);
+
+        // Fetch Products
+        const { data: prodData, error: prodError } = await supabase
+          .from("products")
+          .select("id, category_id, name, price, image_url");
+        
+        if (prodError) throw prodError;
+        if (prodData) setAllProducts(prodData);
+        
+      } catch (error) {
+        console.error("Error fetching shop data:", error);
+      } finally {
+        setLoading(false);
+      }
     }
-  ];
 
-  const filteredProducts = activeCategory === "All" 
+    fetchData();
+  }, []);
+
+  const filteredProducts = activeCategoryId === "All" 
     ? allProducts 
-    : allProducts.filter(p => p.category === activeCategory);
+    : allProducts.filter(p => p.category_id === activeCategoryId);
 
   return (
     <div className="pt-24 pb-16 min-h-screen bg-[var(--color-ivory)]">
@@ -104,20 +83,41 @@ export default function ShopPage() {
               <div className="space-y-4">
                 <h3 className="font-semibold text-gray-700 uppercase tracking-wider text-xs">Categories</h3>
                 <ul className="space-y-2">
-                  {categories.map((category) => (
-                    <li key={category}>
-                      <button
-                        onClick={() => setActiveCategory(category)}
-                        className={`w-full text-left px-3 py-2 rounded-md transition-colors text-sm ${
-                          activeCategory === category 
-                            ? "bg-[var(--color-ivory)] text-[var(--color-primary)] font-medium" 
-                            : "text-gray-600 hover:bg-gray-50"
-                        }`}
-                      >
-                        {category}
-                      </button>
-                    </li>
-                  ))}
+                  <li>
+                    <button
+                      onClick={() => setActiveCategoryId("All")}
+                      className={`w-full text-left px-3 py-2 rounded-md transition-colors text-sm ${
+                        activeCategoryId === "All" 
+                          ? "bg-[var(--color-ivory)] text-[var(--color-primary)] font-medium" 
+                          : "text-gray-600 hover:bg-gray-50"
+                      }`}
+                    >
+                      All Products
+                    </button>
+                  </li>
+                  {loading ? (
+                    // Category Loading Skeleton
+                    [...Array(3)].map((_, i) => (
+                      <li key={i}>
+                        <div className="h-8 bg-gray-100 rounded-md animate-pulse mb-1"></div>
+                      </li>
+                    ))
+                  ) : (
+                    categories.map((category) => (
+                      <li key={category.id}>
+                        <button
+                          onClick={() => setActiveCategoryId(category.id)}
+                          className={`w-full text-left px-3 py-2 rounded-md transition-colors text-sm ${
+                            activeCategoryId === category.id 
+                              ? "bg-[var(--color-ivory)] text-[var(--color-primary)] font-medium" 
+                              : "text-gray-600 hover:bg-gray-50"
+                          }`}
+                        >
+                          {category.name}
+                        </button>
+                      </li>
+                    ))
+                  )}
                 </ul>
               </div>
             </div>
@@ -129,16 +129,55 @@ export default function ShopPage() {
               <p className="text-gray-600 font-medium text-sm">
                 Showing {filteredProducts.length} products
               </p>
-              <div className="flex items-center gap-2 text-sm text-gray-600 cursor-pointer bg-white px-4 py-2 rounded-md shadow-sm border border-gray-100">
+              <div className="flex items-center gap-2 text-sm text-gray-600 cursor-pointer bg-white px-4 py-2 rounded-md shadow-sm border border-gray-100 hover:bg-gray-50 transition-colors">
                 <span>Sort by: Featured</span>
                 <ChevronDown className="w-4 h-4" />
               </div>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-              {filteredProducts.map((product) => (
-                <ProductCard key={product.id} {...product} />
-              ))}
+              {loading ? (
+                // Product Loading Skeleton
+                [...Array(6)].map((_, i) => (
+                  <div key={i} className="animate-pulse bg-white rounded-xl overflow-hidden shadow-sm h-96 border border-gray-100">
+                    <div className="bg-gray-200 aspect-square w-full"></div>
+                    <div className="p-5">
+                      <div className="h-4 bg-gray-200 rounded w-1/3 mb-4"></div>
+                      <div className="h-6 bg-gray-200 rounded w-3/4 mb-2"></div>
+                      <div className="h-5 bg-gray-200 rounded w-1/4"></div>
+                    </div>
+                  </div>
+                ))
+              ) : (
+                filteredProducts.map((product, index) => (
+                  <motion.div
+                    key={product.id}
+                    initial={{ opacity: 0, y: 20 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.4, delay: index * 0.05 }}
+                  >
+                    <ProductCard 
+                      id={product.id}
+                      name={product.name}
+                      price={product.price}
+                      rating={5.0}
+                      imageUrl={product.image_url || "/images/products/placeholder.jpg"}
+                    />
+                  </motion.div>
+                ))
+              )}
+              
+              {!loading && filteredProducts.length === 0 && (
+                <div className="col-span-full py-12 text-center">
+                  <p className="text-gray-500 text-lg">No products found in this category.</p>
+                  <button 
+                    onClick={() => setActiveCategoryId("All")}
+                    className="mt-4 text-[var(--color-primary)] font-medium hover:underline"
+                  >
+                    View all products
+                  </button>
+                </div>
+              )}
             </div>
           </div>
           

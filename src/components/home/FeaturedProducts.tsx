@@ -1,53 +1,43 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { ProductCard } from "../ui/ProductCard";
+import { supabase } from "@/lib/supabase";
+
+interface Product {
+  id: string;
+  name: string;
+  price: number;
+  image_url: string;
+}
 
 export function FeaturedProducts() {
-  const products = [
-    {
-      id: "coconut-oil",
-      name: "Cold Pressed Coconut Oil",
-      price: 18.99,
-      rating: 4.8,
-      imageUrl: "https://images.unsplash.com/photo-1610423000676-1bba29cbf5fc?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80",
-    },
-    {
-      id: "castor-oil",
-      name: "Pure Castor Oil",
-      price: 15.50,
-      rating: 4.6,
-      imageUrl: "https://images.unsplash.com/photo-1571556106659-1e34551717db?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80",
-    },
-    {
-      id: "olive-oil",
-      name: "Extra Virgin Olive Oil",
-      price: 24.00,
-      rating: 4.9,
-      imageUrl: "https://images.unsplash.com/photo-1474979266404-7eaacbcd87c5?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80",
-    },
-    {
-      id: "almond-oil",
-      name: "Sweet Almond Oil",
-      price: 22.99,
-      rating: 4.7,
-      imageUrl: "https://images.unsplash.com/photo-1608674515591-9e7f722aebcb?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80",
-    },
-    {
-      id: "sandalwood-powder",
-      name: "Organic Sandalwood Powder",
-      price: 35.00,
-      rating: 5.0,
-      imageUrl: "https://images.unsplash.com/photo-1594913217430-c3dcf8c0fb28?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80",
-    },
-    {
-      id: "neem-powder",
-      name: "Pure Neem Powder",
-      price: 12.99,
-      rating: 4.5,
-      imageUrl: "https://images.unsplash.com/photo-1596541223130-5d56441567bd?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80",
-    },
-  ];
+  const [products, setProducts] = useState<Product[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    async function fetchProducts() {
+      try {
+        const { data, error } = await supabase
+          .from("products")
+          .select("id, name, price, image_url")
+          .limit(6);
+        
+        if (error) throw error;
+        
+        if (data) {
+          setProducts(data);
+        }
+      } catch (error) {
+        console.error("Error fetching products:", error);
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    fetchProducts();
+  }, []);
 
   return (
     <section className="py-24 bg-white">
@@ -70,19 +60,40 @@ export function FeaturedProducts() {
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
-          {products.map((product, index) => (
-            <motion.div
-              key={product.id}
-              initial={{ opacity: 0, y: 30 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.6, delay: index * 0.1 }}
-            >
-              <ProductCard {...product} />
-            </motion.div>
-          ))}
+          {loading ? (
+            // Skeleton Loading UI
+            [...Array(6)].map((_, i) => (
+              <div key={i} className="animate-pulse bg-gray-50 rounded-xl overflow-hidden shadow-sm h-96">
+                <div className="bg-gray-200 aspect-square w-full"></div>
+                <div className="p-5">
+                  <div className="h-4 bg-gray-200 rounded w-1/3 mb-4"></div>
+                  <div className="h-6 bg-gray-200 rounded w-3/4 mb-2"></div>
+                  <div className="h-5 bg-gray-200 rounded w-1/4"></div>
+                </div>
+              </div>
+            ))
+          ) : (
+            products.map((product, index) => (
+              <motion.div
+                key={product.id}
+                initial={{ opacity: 0, y: 30 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }}
+                transition={{ duration: 0.6, delay: index * 0.1 }}
+              >
+                <ProductCard 
+                  id={product.id}
+                  name={product.name}
+                  price={product.price}
+                  rating={5.0}
+                  imageUrl={product.image_url || "/images/products/placeholder.jpg"}
+                />
+              </motion.div>
+            ))
+          )}
         </div>
       </div>
     </section>
   );
 }
+
