@@ -133,9 +133,12 @@ export async function updateProduct(id: string, formData: FormData) {
   redirect('/admin/products')
 }
 
-export async function deleteProduct(id: string) {
+export async function deleteProduct(id: string): Promise<void> {
   const isAdmin = await checkAdminAccess()
-  if (!isAdmin) return { error: 'Unauthorized' }
+  if (!isAdmin) {
+    console.error("Unauthorized attempt to delete product")
+    return
+  }
 
   const supabase = await createClient()
   
@@ -146,7 +149,7 @@ export async function deleteProduct(id: string) {
 
   if (error) {
     console.error("Error deleting product:", error)
-    return { error: error.message }
+    return
   }
 
   revalidatePath('/admin/products')
