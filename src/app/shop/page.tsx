@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { ProductCard } from "@/components/ui/ProductCard";
-import { Filter, ChevronDown } from "lucide-react";
+import { Filter, ChevronDown, Search } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { motion } from "framer-motion";
 
@@ -12,6 +12,7 @@ interface Product {
   name: string;
   price: number;
   image_url: string;
+  description?: string;
 }
 
 interface Category {
@@ -21,6 +22,7 @@ interface Category {
 
 export default function ShopPage() {
   const [activeCategoryId, setActiveCategoryId] = useState<string>("All");
+  const [searchQuery, setSearchQuery] = useState<string>("");
   const [categories, setCategories] = useState<Category[]>([]);
   const [allProducts, setAllProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
@@ -40,7 +42,8 @@ export default function ShopPage() {
         // Fetch Products
         const { data: prodData, error: prodError } = await supabase
           .from("products")
-          .select("id, category_id, name, price, image_url");
+          .select("id, category_id, name, price, image_url, description")
+          .order("name", { ascending: true });
         
         if (prodError) throw prodError;
         if (prodData) setAllProducts(prodData);
@@ -55,9 +58,13 @@ export default function ShopPage() {
     fetchData();
   }, []);
 
-  const filteredProducts = activeCategoryId === "All" 
-    ? allProducts 
-    : allProducts.filter(p => p.category_id === activeCategoryId);
+  const filteredProducts = allProducts.filter(p => {
+    const matchesCategory = activeCategoryId === "All" || p.category_id === activeCategoryId;
+    const matchesSearch = !searchQuery.trim() || 
+      p.name.toLowerCase().includes(searchQuery.toLowerCase()) || 
+      (p.description && p.description.toLowerCase().includes(searchQuery.toLowerCase()));
+    return matchesCategory && matchesSearch;
+  });
 
   return (
     <div className="pt-24 pb-16 min-h-screen bg-[var(--color-ivory)]">
@@ -125,13 +132,27 @@ export default function ShopPage() {
 
           {/* Product Grid */}
           <div className="flex-grow">
-            <div className="flex justify-between items-center mb-6">
+            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
               <p className="text-gray-600 font-medium text-sm">
-                Showing {filteredProducts.length} products
+                Showing {filteredProducts.length} product{filteredProducts.length !== 1 ? "s" : ""}
               </p>
-              <div className="flex items-center gap-2 text-sm text-gray-600 cursor-pointer bg-white px-4 py-2 rounded-md shadow-sm border border-gray-100 hover:bg-gray-50 transition-colors">
-                <span>Sort by: Featured</span>
-                <ChevronDown className="w-4 h-4" />
+
+              <div className="flex flex-wrap items-center gap-3 w-full sm:w-auto">
+                <div className="relative flex-grow sm:flex-grow-0 sm:w-64">
+                  <Search className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="text"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder="Search products..."
+                    className="w-full bg-white pl-9 pr-4 py-2 rounded-md shadow-sm border border-gray-100 text-sm outline-none focus:ring-2 focus:ring-[var(--color-primary)] focus:border-transparent transition-all"
+                  />
+                </div>
+
+                <div className="flex items-center gap-2 text-sm text-gray-600 cursor-pointer bg-white px-4 py-2 rounded-md shadow-sm border border-gray-100 hover:bg-gray-50 transition-colors">
+                  <span>Sort A-Z</span>
+                  <ChevronDown className="w-4 h-4" />
+                </div>
               </div>
             </div>
 

@@ -22,6 +22,7 @@ export function FeaturedProducts() {
         const { data, error } = await supabase
           .from("products")
           .select("id, name, price, image_url")
+          .order("name", { ascending: true })
           .limit(6);
         
         if (error) throw error;

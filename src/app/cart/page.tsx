@@ -83,7 +83,7 @@ export default function CartPage() {
                         {item.name}
                       </h3>
                     </Link>
-                    <p className="text-[var(--color-primary)] font-medium mb-4">${item.price.toFixed(2)}</p>
+                    <p className="text-[var(--color-primary)] font-medium mb-4">Rs. {item.price.toFixed(2)}</p>
                     
                     <div className="flex items-center justify-center sm:justify-start gap-4">
                       <div className="flex items-center border border-gray-200 rounded-md">
@@ -102,7 +102,7 @@ export default function CartPage() {
                         </button>
                       </div>
                       <span className="text-gray-500 font-medium text-sm">
-                        Total: ${(item.price * item.quantity).toFixed(2)}
+                        Total: Rs. {(item.price * item.quantity).toFixed(2)}
                       </span>
                     </div>
                   </div>
@@ -118,21 +118,21 @@ export default function CartPage() {
                 <div className="space-y-4 mb-8">
                   <div className="flex justify-between text-gray-600">
                     <span>Subtotal</span>
-                    <span>${subtotal.toFixed(2)}</span>
+                    <span>Rs. {subtotal.toFixed(2)}</span>
                   </div>
                   <div className="flex justify-between text-gray-600">
                     <span>Shipping</span>
-                    <span>{shipping === 0 ? "Free" : `$${shipping.toFixed(2)}`}</span>
+                    <span>{shipping === 0 ? "Free" : `Rs. ${shipping.toFixed(2)}`}</span>
                   </div>
                   {shipping > 0 && (
                     <div className="text-xs text-[var(--color-secondary)] bg-green-50 p-2 rounded-md">
-                      Add ${(50 - subtotal).toFixed(2)} more to your cart for FREE shipping!
+                      Add Rs. {(500 - subtotal).toFixed(2)} more to your cart for FREE shipping!
                     </div>
                   )}
                   <div className="border-t border-gray-200 pt-4 mt-4">
                     <div className="flex justify-between text-[var(--color-charcoal)] font-bold text-xl">
                       <span>Total</span>
-                      <span>${total.toFixed(2)}</span>
+                      <span>Rs. {total.toFixed(2)}</span>
                     </div>
                   </div>
                 </div>
