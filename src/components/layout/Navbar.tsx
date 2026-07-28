@@ -31,6 +31,7 @@ export function Navbar({ user, isAdmin }: { user: any, isAdmin?: boolean }) {
   const navLinks = [
     { name: "Home", href: "/" },
     { name: "Shop", href: "/shop" },
+    { name: "Catalog", href: "/catalog" },
     { name: "About", href: "/about" },
     { name: "Contact", href: "/contact" },
   ];
